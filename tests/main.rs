@@ -95,3 +95,51 @@ fn base_url() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+#[test]
+fn parse_query_json() -> Result<(), Box<dyn std::error::Error>> {
+    let mut cmd = Command::cargo_bin("url_parser_cli")?;
+    cmd.arg("--json")
+        .arg("--parse-query")
+        .arg("?a+b=one%2Btwo&flag&a%20b=%E2%9C%93&=x%26y%3Dz&empty=#end")
+        .arg(KITCHEN_SINK);
+    let output = cmd.assert().success();
+    let url: serde_json::Value = serde_json::from_slice(&output.get_output().stdout)?;
+    assert_eq!(
+        url["query"],
+        serde_json::json!([
+            ["a b", "one+two"],
+            ["flag", ""],
+            ["a b", "✓"],
+            ["", "x&y=z"],
+            ["empty", ""]
+        ])
+    );
+    assert_eq!(url["path"], "/baz");
+    assert_eq!(url["fragment"], "end");
+
+    Ok(())
+}
+
+#[test]
+fn parse_empty_query() -> Result<(), Box<dyn std::error::Error>> {
+    for input in ["https://example.org/", "https://example.org/?"] {
+        let mut cmd = Command::cargo_bin("url_parser_cli")?;
+        cmd.args(["--json", "--pretty", "--parse-query", input]);
+        let output = cmd.assert().success();
+        let url: serde_json::Value = serde_json::from_slice(&output.get_output().stdout)?;
+        assert_eq!(url["query"], serde_json::json!([]));
+    }
+
+    Ok(())
+}
+
+#[test]
+fn parse_query_text() -> Result<(), Box<dyn std::error::Error>> {
+    let mut cmd = Command::cargo_bin("url_parser_cli")?;
+    cmd.args(["-q", "https://example.org/?q=hello+world"]);
+    let output = cmd.assert().success();
+    let text = std::str::from_utf8(&output.get_output().stdout)?;
+    assert!(text.contains(r#"query: [("q", "hello world")]"#));
+
+    Ok(())
+}

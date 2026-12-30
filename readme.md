@@ -33,10 +33,21 @@ Arguments:
   [BASE_URL]  base URL to parse <URL> from
 
 Options:
-  -j, --json     print output as JSON
-  -p, --pretty   print multi-line output
-  -h, --help     Print help
-  -V, --version  Print version
+  -j, --json         print output as JSON
+  -p, --pretty       print multi-line output
+  -q, --parse-query  parse the query into ordered, decoded name/value pairs
+  -h, --help         Print help
+  -V, --version      Print version
+```
+
+By default, `query` is the raw query string or `null` in JSON if there is no query.
+Use `--parse-query` to get a list of name/value pairs in both text and JSON output.
+This preserves repeated names and their order, decodes percent escapes and treats
+`+` as a space. A missing or empty query gives an empty list.
+
+```shell
+$ url_parser_cli --json --parse-query 'https://example.org/?tag=a+b&tag=c%2Bd&flag'
+{"scheme":"https","username":"","password":null,"host":"example.org","port":null,"path":"/","query":[["tag","a b"],["tag","c+d"],["flag",""]],"fragment":null}
 ```
 
 
